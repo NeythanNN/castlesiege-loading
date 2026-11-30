@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Castle Siege</title>
+<!-- Castle Siege loading screen (sv_loadingurl). Plain old JavaScript and prefixed CSS on purpose:
+     Garry's Mod's built-in browser can be old. Put screenshots next to this file named
+     Untitled-1.jpg, Untitled-2.jpg, ... or shot1.jpg, shot2.jpg, ... (.png too) - it finds them by itself. -->
+<link href="https://fonts.googleapis.com/css?family=Cinzel:700&display=swap" rel="stylesheet">
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #120d08; }
+body { font-family: Georgia, "Times New Roman", serif; color: #f3e6cc; }
+.shot {
+	position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+	background-size: cover; background-position: center;
+	opacity: 0; -webkit-transition: opacity 2s ease; transition: opacity 2s ease;
+}
+.shot.on { opacity: 1; }
+#shade {
+	position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+	background: -webkit-linear-gradient(top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.85) 100%);
+	background: linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.85) 100%);
+}
+#title {
+	position: absolute; top: 5%; width: 100%; text-align: center;
+	font-family: "Cinzel", Georgia, serif; font-size: 64px; letter-spacing: 6px; color: #e8c06a;
+	text-shadow: 0 3px 12px rgba(0,0,0,0.9);
+}
+#sub { position: absolute; top: 5%; margin-top: 84px; width: 100%; text-align: center; font-size: 20px; color: #e9dcc0; text-shadow: 0 2px 6px #000; }
+#tipbox { position: absolute; bottom: 120px; left: 10%; width: 80%; text-align: center; }
+#tiplabel { font-family: "Cinzel", Georgia, serif; font-size: 18px; letter-spacing: 4px; color: #e8c06a; text-shadow: 0 2px 6px #000; }
+#tip {
+	margin-top: 10px; font-size: 26px; line-height: 1.35; text-shadow: 0 2px 8px #000;
+	opacity: 0; -webkit-transition: opacity 0.8s ease; transition: opacity 0.8s ease;
+}
+#tip.on { opacity: 1; }
+#bar { position: absolute; bottom: 60px; left: 20%; width: 60%; height: 6px; background: rgba(255,255,255,0.15); }
+#fill { width: 0%; height: 100%; background: #e8c06a; -webkit-transition: width 0.4s; transition: width 0.4s; }
+#status { position: absolute; bottom: 28px; width: 100%; text-align: center; font-size: 16px; color: #cdbb97; text-shadow: 0 1px 4px #000; }
+</style>
+</head>
+<body>
+<div id="shots"></div>
+<div id="shade"></div>
+<div id="title">CASTLE SIEGE</div>
+<div id="sub"></div>
+<div id="tipbox"><div id="tiplabel">TIP</div><div id="tip"></div></div>
+<div id="bar"><div id="fill"></div></div>
+<div id="status">Joining the battle...</div>
+
+<script>
+var TIPS = [
+	"Capture the flag behind a wall to take it. Every wall taken puts 3 more minutes on the clock.",
+	"Swordsmen: hold right click to raise your shield. It blocks blows and arrows from the front.",
+	"The pike out-reaches swords, breaks walls fast and is deadly to archers, but it can't block.",
+	"Archers: hold left click to draw. A full draw flies furthest and hits hardest.",
+	"Arrows drop with distance, so aim above far targets. Headshots do double damage.",
+	"Defenders: the hammer repairs bricks and planks. The yellow outline shows exactly what you'll fix.",
+	"Defenders: right click with the hammer to build a barricade in a breach.",
+	"Fighting earns you gold. Spend it in the shop (F3) on gear, supplies and upgrades.",
+	"F2 changes your class, F4 your side, and Tab shows the scores.",
+	"Hurt? Press Z to bandage your wounds. Press G for a war cry.",
+	"Ladders: aim at the front of a wall, up close, to raise one. Hold W to climb.",
+	"Smoke blocks the archers' sight. Throw it to cover a charge across open ground.",
+	"Caltrops stay for the whole match. Enemies who cross them limp and bleed.",
+	"Battering rams smash walls and gates up close. Trebuchets throw boulders from far away.",
+	"Boulders knock men off their feet. Stay away from where they land.",
+	"The scorpions on the walls hit hard at long range. Man one and wreck the siege engines.",
+	"Attackers: plant a rally banner near the front and your side respawns there. Defenders: cut it down!",
+	"Fire arrows set men alight and burn wood and siege engines.",
+	"Every match has its own weather: clear skies, sunset, rain or fog.",
+	"When every wall has fallen, the defenders make their last stand around the golden lion under the dome.",
+	"Defenders: give gold at the stone tower on the terrace to build it. Finished, it throws boulders at the attackers.",
+	"Pikemen can throw javelins at higher ranks. Walk over a javelin to pick it up again."
+];
+
+// ---- screenshots: find Untitled-1.jpg.. (as uploaded) or shot1.jpg / .png.., up to 30, and fade between them ----
+var NAMES = ["Untitled-%.jpg", "Untitled-%.png", "shot%.jpg", "shot%.png"];
+var shots = [], current = -1;
+function addShot(url) {
+	var d = document.createElement("div");
+	d.className = "shot";
+	d.style.backgroundImage = "url('" + url + "')";
+	document.getElementById("shots").appendChild(d);
+	shots.push(d);
+	if (shots.length === 1) nextShot();
+}
+function probe(i, k) {
+	if (i > 30) return;
+	if (k >= NAMES.length) { probe(i + 1, 0); return; }
+	var img = new Image();
+	img.onload = function () { addShot(img.src); probe(i + 1, 0); };
+	img.onerror = function () { probe(i, k + 1); };
+	img.src = NAMES[k].replace("%", i);
+}
+function nextShot() {
+	if (shots.length === 0) return;
+	var n = shots.length === 1 ? 0 : current;
+	while (shots.length > 1 && n === current) n = Math.floor(Math.random() * shots.length);
+	if (current >= 0) shots[current].className = "shot";
+	shots[n].className = "shot on";
+	current = n;
+}
+probe(1, 0);
+setInterval(nextShot, 7000);
+
+// ---- tips: shuffled, each shown once before any repeats ----
+var order = [], pos = 0;
+function shuffle() {
+	order = [];
+	for (var i = 0; i < TIPS.length; i++) order.push(i);
+	for (var j = order.length - 1; j > 0; j--) {
+		var k = Math.floor(Math.random() * (j + 1));
+		var t = order[j]; order[j] = order[k]; order[k] = t;
+	}
+	pos = 0;
+}
+function nextTip() {
+	if (pos >= order.length) shuffle();
+	var el = document.getElementById("tip");
+	el.className = "";
+	setTimeout(function () {
+		el.innerHTML = TIPS[order[pos++]];
+		el.className = "on";
+	}, 800);
+}
+shuffle();
+nextTip();
+setInterval(nextTip, 8000);
+
+// ---- what Garry's Mod tells the loading screen ----
+var needed = 0, total = 0;
+function setStatus(s) { document.getElementById("status").innerHTML = s; }
+function setFill() {
+	if (total > 0) document.getElementById("fill").style.width = Math.max(0, Math.min(100, 100 * (1 - needed / total))) + "%";
+}
+function GameDetails(servername, serverurl, mapname, maxplayers, steamid, gamemode) {
+	document.getElementById("sub").innerHTML = servername || "";
+}
+function SetFilesTotal(t) { total = t; setFill(); }
+function SetFilesNeeded(n) { needed = n; setFill(); }
+function DownloadingFile(f) { setStatus("Downloading " + String(f).replace(/^.*[\\\/]/, "")); }
+function SetStatusChanged(s) { setStatus(s); }
+</script>
+</body>
+</html>
